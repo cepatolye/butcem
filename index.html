@@ -8,6 +8,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Bütçem">
 <link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>Bütçem</title>
 <meta name="claude:search" content="Telefon için aylık bütçe ve harcama takip uygulaması. Harcamalar tutar, kategori ve notla girilir; kalan para, günlük harcama payı ve gereksiz harcama kategorilerinin limitleri renkli çubuklarla gösterilir. Harcama defteri, cep bütçesi, masraf takibi.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -47,6 +49,7 @@ header h1{font-size:32px}
 .band.over{background:var(--red)}
 .waste{margin-top:16px;padding:14px 16px;border-radius:12px;background:var(--redbg);color:var(--red);font-weight:500}
 .waste.ok{background:var(--mist);color:var(--grn)}
+.sample[hidden]{display:none}
 .sample{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
 .sample button{min-height:36px;font-size:14px}
 </style>
@@ -235,6 +238,7 @@ $("lims").addEventListener("change",e=>{const v=parseFloat(e.target.value.replac
 $("cp").addEventListener("click",async()=>{const t=JSON.stringify(S);$("bk").value=t;try{await navigator.clipboard.writeText(t);$("bmsg").textContent="Yedek kopyalandı."}catch(e){$("bk").select();$("bmsg").textContent="Kutudaki metni seçip kopyala."}});
 $("rs").addEventListener("click",()=>{try{const o=JSON.parse($("bk").value);if(!Array.isArray(o.items))throw 0;S={budget:o.budget??15000,limits:o.limits||{},items:o.items};W.forEach(c=>{if(S.limits[c[0]]==null)S.limits[c[0]]=c[2]});save();render();$("bmsg").textContent="Geri yüklendi: "+S.items.length+" kayıt."}catch(e){$("bmsg").textContent="Metin okunamadı, yedeği tam yapıştır."}});
 render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
 </body>

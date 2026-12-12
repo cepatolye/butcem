@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#00a862">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bütçem">
+<link rel="manifest" href="manifest.json">
+<title>Bütçem</title>
+<meta name="claude:search" content="Telefon için aylık bütçe ve harcama takip uygulaması. Harcamalar tutar, kategori ve notla girilir; kalan para, günlük harcama payı ve gereksiz harcama kategorilerinin limitleri renkli çubuklarla gösterilir. Harcama defteri, cep bütçesi, masraf takibi.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#07130d);--ink:light-dark(#0b0b10,#e9f3ee);--mute:light-dark(#5c6066,#9db0a6);--line:light-dark(#e4e6e8,#1d3328);--grn:#00a862;--mist:light-dark(#eafaf2,#0d2419);--red:light-dark(#d62b2b,#ff6b6b);--redbg:light-dark(#fdeaea,#3a1414);--card:light-dark(#f6f7f8,#0e1f17)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.05;margin:0}
+h2{font-size:20px;margin:0 0 12px}
+main{max-width:640px;margin:0 auto;padding:0 16px 48px}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 14px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--grn);outline-offset:2px}
+input,select,textarea{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 12px;width:100%}
+section{padding:24px 0;border-bottom:1px solid var(--line)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:16px;max-width:640px;margin:0 auto}
+header h1{font-size:32px}
+.mon{display:flex;align-items:center;gap:4px}
+.mon span{font-weight:600;min-width:7.5em;text-align:center}
+.mon button{width:44px;padding:0;font-size:20px}
+.band{background:var(--grn);color:#fff}
+.band div.in{max-width:640px;margin:0 auto;padding:24px 16px 22px}
+.band .lab{font-size:14px;opacity:.9}
+.band .big{font-size:52px;margin:4px 0 6px}
+.band .row{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:15px}
+.band b{font-weight:600}
+.meter{height:12px;background:rgba(255,255,255,.3);border-radius:6px;margin:14px 0 8px;overflow:hidden}
+.meter i{display:block;height:100%;background:#fff;border-radius:6px;transition:width .3s}
+.band.over{background:var(--red)}
+.waste{margin-top:16px;padding:14px 16px;border-radius:12px;background:var(--redbg);color:var(--red);font-weight:500}
+.waste.ok{background:var(--mist);color:var(--grn)}
+.sample{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
+.sample button{min-height:36px;font-size:14px}
+</style>
+<header>
+  <h1>Bütçem</h1>
+  <div class="mon"><button id="prev" aria-label="Önceki ay">‹</button><span id="mlab"></span><button id="next" aria-label="Sonraki ay">›</button></div>
+</header>
+<div class="band" id="band"><div class="in">
+  <div class="lab">Bu ay kalan</div>
+  <div class="big num" id="left"></div>
+  <div class="meter"><i id="bar"></i></div>
+  <div class="row"><span>Harcanan <b id="spent"></b></span><span>Bütçe <b id="bud"></b></span><span id="daily"></span></div>
+</div></div>
+
+<main>
+<div class="waste" id="waste"></div>
+<div class="sample" id="sample" hidden>Örnek harcamalar gösteriliyor. <button id="clr">Örnekleri temizle</button></div>
+
+<style>
+form.add{display:grid;gap:12px}
+.amt{font-size:28px;font-family:"Space Grotesk",sans-serif;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips label{position:relative}
+.chips input{position:absolute;opacity:0;width:1px;height:1px}
+.chips span{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:20px;font-size:15px;cursor:pointer}
+.chips .w span{border-style:dashed}
+.chips input:checked+span{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chips .w input:checked+span{background:var(--red);border-color:var(--red);color:#fff}
+.chips input:focus-visible+span{outline:3px solid var(--grn);outline-offset:2px}
+.glab{font-size:13px;color:var(--mute);margin:2px 0 -4px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,9em);gap:10px}
+.go{background:var(--grn);color:#fff;border:0;font-weight:600;min-height:50px;font-size:17px}
+</style>
+<section>
+  <h2>Harcama ekle</h2>
+  <form class="add" id="f">
+    <input class="amt" id="amt" inputmode="decimal" placeholder="0 ₺" aria-label="Tutar" autocomplete="off">
+    <div class="glab">Zorunlu</div>
+    <div class="chips" id="cz"></div>
+    <div class="glab">Gereksiz (limitli)</div>
+    <div class="chips" id="cw"></div>
+    <div class="two"><input id="note" placeholder="Not (isteğe bağlı)" aria-label="Not"><input id="dt" type="date" aria-label="Tarih"></div>
+    <button class="go" type="submit">Ekle</button>
+  </form>
+</section>
+
+<style>
+.cat{margin:0 0 14px}
+.cat .t{display:flex;justify-content:space-between;gap:8px;font-size:15px}
+.cat .t em{font-style:normal;color:var(--mute);white-space:nowrap}
+.track{height:10px;border-radius:5px;background:var(--card);overflow:hidden;margin-top:5px}
+.track i{display:block;height:100%;border-radius:5px;background:var(--ink)}
+.cat.w .track i{background:#f0a500}
+.cat.over .track i{background:var(--red)}
+.cat.over .t em{color:var(--red);font-weight:600}
+.sub{font-size:13px;color:var(--mute);margin:-4px 0 14px}
+</style>
+<section>
+  <h2>Gereksiz harcamalar</h2>
+  <p class="sub">Çubuk dolunca limit aşılmış demektir.</p>
+  <div id="wl"></div>
+  <h2 style="margin-top:22px">Zorunlu harcamalar</h2>
+  <div id="zl"></div>
+</section>
+
+<style>
+ul.list{list-style:none;margin:0;padding:0}
+.list li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.list .n{font-weight:500}
+.list .d{font-size:13px;color:var(--mute)}
+.list .a{font-family:"Space Grotesk",sans-serif;font-weight:600;white-space:nowrap}
+.list li.w .a{color:var(--red)}
+.list button{width:44px;padding:0;color:var(--mute)}
+.empty{color:var(--mute);padding:8px 0}
+#undo{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+#undo button{background:transparent;color:var(--grn);border:0;font-weight:600}
+</style>
+<section>
+  <h2>Bu ayın harcamaları</h2>
+  <ul class="list" id="list"></ul>
+</section>
+
+<style>
+.set{display:grid;gap:10px}
+.set label{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,8em);gap:10px;align-items:center;font-size:15px}
+details{margin-top:14px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:500}
+textarea{min-height:110px;font-size:13px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.msg{font-size:14px;color:var(--grn);min-height:1.4em}
+</style>
+<section>
+  <h2>Ayarlar</h2>
+  <div class="set">
+    <label>Aylık harcama bütçesi (₺)<input id="sb" inputmode="numeric"></label>
+  </div>
+  <details>
+    <summary>Gereksiz kategori limitleri</summary>
+    <div class="set" id="lims"></div>
+  </details>
+  <details>
+    <summary>Yedekle / geri yükle</summary>
+    <p class="sub" style="margin:0 0 8px">Veriler sadece bu telefonda tutulur. Ara ara yedeği kopyalayıp kendine mesaj olarak at.</p>
+    <textarea id="bk" aria-label="Yedek metni"></textarea>
+    <div class="btns"><button id="cp">Yedeği kopyala</button><button id="rs">Yapıştırılanı geri yükle</button></div>
+    <div class="msg" id="bmsg"></div>
+  </details>
+</section>
+</main>
+<div id="undo" hidden><span id="utx"></span><button id="ub">Geri al</button></div>
+
+<script>
+{
+const Z=[["market","Market / gıda"],["fatura","Fatura"],["ulasim","Ulaşım / yakıt"],["saglik","Sağlık / ilaç"],["ev","Ev / kira"]];
+const W=[["disari","Dışarıda yemek / kafe",1500],["sigara","Sigara",2000],["giyim","Giyim",1000],["eglence","Eğlence",1000],["online","Online alışveriş",1000],["diger","Diğer keyfi",500]];
+const NAMES=Object.fromEntries([...Z,...W].map(c=>[c[0],c[1]]));
+const isW=k=>W.some(c=>c[0]===k);
+const KEY="butce-v1";
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const tl=n=>Math.round(n).toLocaleString("tr-TR")+" ₺";
+const pad=n=>String(n).padStart(2,"0");
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
+const mk=d=>d.slice(0,7);
+const MN=["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
+
+function sample(){const t=today(),m=mk(t),d=+t.slice(8),day=i=>m+"-"+pad(Math.max(1,Math.min(d,i)));
+ return [[day(1),1850,"market","Haftalık market"],[day(2),340,"disari","Simit, çay"],[day(3),95,"sigara",""],[day(3),1200,"fatura","Elektrik"],[day(4),650,"disari","Arkadaşlarla döner"],[day(5),500,"ulasim","Akbil"],[day(6),95,"sigara",""],[day(6),899,"online","Telefon kılıfı"],[day(7),720,"market",""],[day(8),450,"disari","Kahve"]].map((r,i)=>({id:"s"+i,date:r[0],amt:r[1],cat:r[2],note:r[3],ts:Date.now(),sample:true}))}
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!Array.isArray(S.items))S={budget:15000,limits:{},items:[]};
+W.forEach(c=>{if(S.limits[c[0]]==null)S.limits[c[0]]=c[2]});
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let cur=mk(today());
+
+const $=id=>document.getElementById(id);
+$("cz").innerHTML=Z.map((c,i)=>`<label><input type="radio" name="cat" value="${c[0]}"${i?"":" checked"}><span>${c[1]}</span></label>`).join("");
+$("cw").innerHTML=W.map(c=>`<label class="w"><input type="radio" name="cat" value="${c[0]}"><span>${c[1]}</span></label>`).join("");
+$("lims").innerHTML=W.map(c=>`<label>${c[1]}<input data-k="${c[0]}" inputmode="numeric"></label>`).join("");
+$("dt").value=today();
+
+function render(){
+ const [y,m]=cur.split("-").map(Number);
+ $("mlab").textContent=MN[m-1]+" "+y;
+ const it=S.items.filter(x=>mk(x.date)===cur).sort((a,b)=>b.date.localeCompare(a.date)||b.ts-a.ts);
+ const sum=it.reduce((s,x)=>s+x.amt,0), left=S.budget-sum;
+ $("left").textContent=tl(left); $("spent").textContent=tl(sum); $("bud").textContent=tl(S.budget);
+ $("bar").style.width=Math.min(100,S.budget?sum/S.budget*100:0)+"%";
+ $("band").classList.toggle("over",left<0);
+ const isCur=cur===mk(today()),dim=new Date(y,m,0).getDate(),rem=isCur?dim-new Date().getDate()+1:0;
+ $("daily").innerHTML=isCur&&left>0?`Günlük pay <b>${esc(tl(left/rem))}</b>`:left<0?"<b>Bütçe aşıldı</b>":"";
+ const by={};it.forEach(x=>by[x.cat]=(by[x.cat]||0)+x.amt);
+ const wsum=W.reduce((s,c)=>s+(by[c[0]]||0),0), overs=W.filter(c=>(by[c[0]]||0)>S.limits[c[0]]);
+ const wb=$("waste");
+ if(!sum){wb.className="waste ok";wb.textContent="Bu ay henüz harcama yok."}
+ else if(!wsum){wb.className="waste ok";wb.textContent="Bu ay gereksiz harcama yok. Böyle devam."}
+ else{wb.className="waste";wb.textContent=`Gereksize giden: ${tl(wsum)} — harcamanın %${Math.round(wsum/sum*100)}'i.`+(overs.length?` Limiti aşan: ${overs.map(c=>c[1]).join(", ")}.`:"")+(isCur&&wsum?` Bu gidişle ay sonunda ${tl(wsum/new Date().getDate()*dim)} olur.`:"")}
+ $("sample").hidden=!S.items.some(x=>x.sample);
+ $("wl").innerHTML=W.map(c=>{const v=by[c[0]]||0,l=S.limits[c[0]]||0,o=v>l;
+  return `<div class="cat w${o?" over":""}"><div class="t"><span>${c[1]}</span><em>${tl(v)} / ${tl(l)}${o?" · aşıldı":""}</em></div><div class="track"><i style="width:${l?Math.min(100,v/l*100):(v?100:0)}%"></i></div></div>`}).join("");
+ const zmax=Math.max(1,...Z.map(c=>by[c[0]]||0));
+ $("zl").innerHTML=Z.map(c=>{const v=by[c[0]]||0;return `<div class="cat"><div class="t"><span>${c[1]}</span><em>${tl(v)}</em></div><div class="track"><i style="width:${v/zmax*100}%"></i></div></div>`}).join("");
+ $("list").innerHTML=it.length?it.map(x=>`<li class="${isW(x.cat)?"w":""}"><div><div class="n">${esc(x.note||NAMES[x.cat]||x.cat)}</div><div class="d">${esc(x.date.slice(8)+"."+x.date.slice(5,7))} · ${esc(NAMES[x.cat]||x.cat)}${isW(x.cat)?" · gereksiz":""}</div></div><span class="a">${esc(tl(x.amt))}</span><button data-del="${esc(x.id)}" aria-label="Sil">✕</button></li>`).join(""):`<li class="empty" style="display:block">Bu ay kayıt yok.</li>`;
+ $("sb").value=S.budget;
+ document.querySelectorAll("#lims input").forEach(i=>i.value=S.limits[i.dataset.k]);
+}
+
+$("f").addEventListener("submit",e=>{e.preventDefault();
+ const a=parseFloat($("amt").value.replace(/\./g,"").replace(",","."));
+ if(!(a>0)){$("amt").focus();return}
+ const cat=document.querySelector('input[name=cat]:checked').value, date=$("dt").value||today();
+ S.items.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),date,amt:a,cat,note:$("note").value.trim(),ts:Date.now()});
+ cur=mk(date);save();render();$("amt").value="";$("note").value="";$("amt").focus();
+});
+let last=null,ut;
+$("list").addEventListener("click",e=>{const b=e.target.closest("[data-del]");if(!b)return;
+ const i=S.items.findIndex(x=>x.id===b.dataset.del);if(i<0)return;
+ last=S.items.splice(i,1)[0];save();render();
+ $("utx").textContent=tl(last.amt)+" silindi";$("undo").hidden=false;clearTimeout(ut);ut=setTimeout(()=>$("undo").hidden=true,6000);
+});
+$("ub").addEventListener("click",()=>{if(last){S.items.push(last);last=null;save();render()}$("undo").hidden=true});
+$("clr").addEventListener("click",()=>{S.items=S.items.filter(x=>!x.sample);save();render()});
+const shift=d=>{let [y,m]=cur.split("-").map(Number);m+=d;if(m<1){m=12;y--}if(m>12){m=1;y++}cur=y+"-"+pad(m);render()};
+$("prev").addEventListener("click",()=>shift(-1));$("next").addEventListener("click",()=>shift(1));
+$("sb").addEventListener("change",()=>{const v=parseFloat($("sb").value.replace(/\./g,""));if(v>=0){S.budget=v;save()}render()});
+$("lims").addEventListener("change",e=>{const v=parseFloat(e.target.value.replace(/\./g,""));if(v>=0){S.limits[e.target.dataset.k]=v;save()}render()});
+$("cp").addEventListener("click",async()=>{const t=JSON.stringify(S);$("bk").value=t;try{await navigator.clipboard.writeText(t);$("bmsg").textContent="Yedek kopyalandı."}catch(e){$("bk").select();$("bmsg").textContent="Kutudaki metni seçip kopyala."}});
+$("rs").addEventListener("click",()=>{try{const o=JSON.parse($("bk").value);if(!Array.isArray(o.items))throw 0;S={budget:o.budget??15000,limits:o.limits||{},items:o.items};W.forEach(c=>{if(S.limits[c[0]]==null)S.limits[c[0]]=c[2]});save();render();$("bmsg").textContent="Geri yüklendi: "+S.items.length+" kayıt."}catch(e){$("bmsg").textContent="Metin okunamadı, yedeği tam yapıştır."}});
+render();
+}
+</script>
+</body>
+</html>
